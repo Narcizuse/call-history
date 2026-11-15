@@ -11,6 +11,8 @@
 - Supabase (база данных) через `@supabase/supabase-js`, только на сервере (`src/lib/supabase.ts`).
   Модель данных — `docs/data-model.md`, миграции — `supabase/migrations/`.
   Переменные: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (шаблон — `.env.example`)
+- Вход: `@supabase/ssr` (сессия в cookie), `src/proxy.ts` продлевает сессию и отправляет
+  невошедших на `/login`; страницы `/login`, `/auth/callback`, `/account`
 - Деплой на Vercel
 
 ## Команды
@@ -51,3 +53,14 @@
   (политики `temp_lesson2_*`) — только на вымышленных тестовых данных, чтобы проверить CRUD
   с экрана. **Урок 3 — закрыть:** удалить политики `temp_lesson2_*`, включить RLS только
   для вошедших пользователей, роль проверять на сервере. Настоящие данные — только после этого.
+- 2026-11-16: **Урок 3 — вход и роли. Временный доступ урока 2 ЗАКРЫТ:** политики
+  `temp_lesson2_*` удалены, у `anon` нет прав ни на одну таблицу; данные — только вошедшим.
+  Вход: Google OAuth и ссылка на почту (magic link, встроенная почта Supabase), `/auth/callback`.
+  Google и почта с одним подтверждённым адресом — один пользователь (automatic identity
+  linking Supabase; свой код связывания не пишем). Роли `user`/`admin` в `app_users`
+  (по умолчанию user, строка создаётся триггером), admin — только через SQL.
+  Роль проверяется на сервере в каждом действии (`getViewer()`) и в RLS: удалять компании —
+  только admin (`is_admin()`); у user кнопки удаления нет.
+- 2026-11-16: Next.js 16 + Supabase: в `getSupabase()` первым делом `await connection()` —
+  иначе Next заранее готовит страницу (partialPrefetching) и падает на `Date.now()` внутри Supabase.
+

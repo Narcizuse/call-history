@@ -19,7 +19,7 @@ type CompanyRow = {
 };
 
 export async function getCompanyList(): Promise<Result<CompanyListItem[]>> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) return { data: null, error: NOT_CONFIGURED_MESSAGE };
 
   // У касаний две ссылки на участников (кто говорил, кто подтвердил) —
@@ -58,7 +58,7 @@ export async function getCompanyList(): Promise<Result<CompanyListItem[]>> {
 }
 
 export async function getCompany(idk: string): Promise<Result<Company | null>> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) return { data: null, error: NOT_CONFIGURED_MESSAGE };
 
   const { data, error } = await supabase
@@ -74,7 +74,7 @@ export async function getCompany(idk: string): Promise<Result<Company | null>> {
 }
 
 export async function getTeamMembers(): Promise<Result<TeamMember[]>> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) return { data: null, error: NOT_CONFIGURED_MESSAGE };
 
   const { data, error } = await supabase.from("team_members").select("id, name").order("name");
@@ -84,6 +84,7 @@ export async function getTeamMembers(): Promise<Result<TeamMember[]>> {
 
 function describeReadError(message: string) {
   if (/fetch failed|network|ENOTFOUND|ECONNREFUSED/i.test(message)) return CONNECTION_ERROR_MESSAGE;
+  if (/permission denied|JWT/i.test(message)) return "Нет доступа к данным. Войдите заново.";
   if (/does not exist|schema cache/i.test(message))
     return "В базе нет нужных таблиц. Выполните SQL из папки supabase/migrations в SQL Editor Supabase.";
   return `Не удалось загрузить данные: ${message}`;

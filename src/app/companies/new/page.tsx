@@ -5,6 +5,7 @@ import { createCompany } from "@/app/actions";
 import { CompanyForm } from "@/components/company-form";
 import { FormPage } from "@/components/form-page";
 import { Notice } from "@/components/notice";
+import { requireViewer } from "@/lib/auth";
 import { getTeamMembers } from "@/lib/queries";
 
 export default function NewCompanyPage() {
@@ -19,6 +20,7 @@ export default function NewCompanyPage() {
 
 async function NewCompanyForm() {
   await connection();
+  await requireViewer("/companies/new");
   const team = await getTeamMembers();
   if (team.error !== null) return <Notice>{team.error}</Notice>;
 

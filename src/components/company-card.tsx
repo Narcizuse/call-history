@@ -67,7 +67,15 @@ function Row({
   );
 }
 
-export function CompanyCard({ company, today }: { company: CompanyListItem; today: string }) {
+export function CompanyCard({
+  company,
+  today,
+  canDelete,
+}: {
+  company: CompanyListItem;
+  today: string;
+  canDelete: boolean; // решает сервер по роли; у user кнопки нет
+}) {
   const status = displayStatus(company, today);
   const isOverdue = status === "overdue";
   const touch = company.lastTouch;
@@ -132,7 +140,7 @@ export function CompanyCard({ company, today }: { company: CompanyListItem; toda
             Изменить
           </Link>
         </Button>
-        <DeleteCompanyButton idk={company.idk} name={company.name} />
+        {canDelete && <DeleteCompanyButton idk={company.idk} name={company.name} />}
       </CardFooter>
     </Card>
   );

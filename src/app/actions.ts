@@ -2,6 +2,8 @@
 
 // Серверные действия: добавить, изменить и удалить компанию.
 // Всё, что приходит из формы, проверяется здесь, на сервере, — браузеру не доверяем.
+// В КАЖДОМ действии сначала проверяем, кто вошёл и какая у него роль (getViewer).
+// Вторая линия защиты — правила RLS в базе.
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -13,7 +15,11 @@ import {
   type DeleteState,
   type FormState,
 } from "@/lib/company-schema";
-import { CONNECTION_ERROR_MESSAGE, NOT_CONFIGURED_MESSAGE, getSupabase } from "@/lib/supabase";
+import { getViewer } from "@/lib/auth";
+import { CONNECTION_ERROR_MESSAGE, NOT_CONFIGURED_MESSAGE } from "@/lib/supabase";
+
+const SIGNED_OUT_MESSAGE = "Вы не вошли или сессия закончилась. Войдите заново.";
+const ADMIN_ONLY_MESSAGE = "Удалять компании может только администратор.";
 
 type DbError = { code?: string; message: string; details?: string | null };
 
@@ -60,11 +66,13 @@ function describeSaveError(error: DbError, values: FormState["values"]): FormSta
 
 export async function createCompany(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = readForm(formData);
+
+  const { supabase, viewer } = await getViewer(); // кто вошёл — проверка на сервере
+  if (!supabase) return { message: NOT_CONFIGURED_MESSAGE, values };
+  if (!viewer) return { message: SIGNED_OUT_MESSAGE, values };
+
   const { input, state } = validate(values);
   if (!input) return state;
-
-  const supabase = getSupabase();
-  if (!supabase) return { message: NOT_CONFIGURED_MESSAGE, values };
 
   const { error } = await supabase.from("companies").insert(input);
   if (error) return describeSaveError(error, values);
@@ -75,11 +83,13 @@ export async function createCompany(_prev: FormState, formData: FormData): Promi
 
 export async function updateCompany(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = readForm(formData);
+
+  const { supabase, viewer } = await getViewer(); // кто вошёл — проверка на сервере
+  if (!supabase) return { message: NOT_CONFIGURED_MESSAGE, values };
+  if (!viewer) return { message: SIGNED_OUT_MESSAGE, values };
+
   const { input, state } = validate(values);
   if (!input) return state;
-
-  const supabase = getSupabase();
-  if (!supabase) return { message: NOT_CONFIGURED_MESSAGE, values };
 
   // № ИДК — ключ компании, его не меняем: по нему находим запись
   const { idk, ...changes } = input;
@@ -102,8 +112,10 @@ export async function deleteCompany(_prev: DeleteState, formData: FormData): Pro
   const name = String(formData.get("name") ?? "").trim() || "компанию";
   if (!idk) return { message: "Не указана компания." };
 
-  const supabase = getSupabase();
+  const { supabase, viewer } = await getViewer(); // кто вошёл и какая роль — проверка на сервере
   if (!supabase) return { message: NOT_CONFIGURED_MESSAGE };
+  if (!viewer) return { message: SIGNED_OUT_MESSAGE };
+  if (viewer.role !== "admin") return { message: ADMIN_ONLY_MESSAGE };
 
   const refusal = (count?: number | null) => ({
     message:
@@ -120,14 +132,16 @@ export async function deleteCompany(_prev: DeleteState, formData: FormData): Pro
   if (countError) return { message: `Не удалось проверить касания: ${countError.message}` };
   if (count && count > 0) return refusal(count);
 
-  // 2. Удаляем. Если касание появилось за это мгновение — база сама откажет (restrict)
+  // 2. Удаляем. Если касание появилось за это мгновение — база сама откажет (restrict).
+  //    Если роль успели отобрать — RLS не даст удалить ни одной строки.
   const { data, error } = await supabase.from("companies").delete().eq("idk", idk).select("idk");
   if (error) {
     if (error.code === "23001" || error.code === "23503") return refusal();
     if (/fetch failed|network/i.test(error.message)) return { message: CONNECTION_ERROR_MESSAGE };
     return { message: `Не удалось удалить: ${error.message}` };
   }
-  if (!data || data.length === 0) return { message: "Компания не найдена — возможно, её уже удалили." };
+  if (!data || data.length === 0)
+    return { message: "Компания не удалена: нет прав на удаление или её уже удалили." };
 
   refresh();
   return {};

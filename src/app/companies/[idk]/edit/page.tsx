@@ -4,6 +4,7 @@ import { updateCompany } from "@/app/actions";
 import { CompanyForm } from "@/components/company-form";
 import { FormPage } from "@/components/form-page";
 import { Notice } from "@/components/notice";
+import { requireViewer } from "@/lib/auth";
 import { getCompany, getTeamMembers } from "@/lib/queries";
 
 export default function EditCompanyPage({ params }: PageProps<"/companies/[idk]/edit">) {
@@ -19,6 +20,7 @@ export default function EditCompanyPage({ params }: PageProps<"/companies/[idk]/
 async function EditCompanyForm({ params }: { params: Promise<{ idk: string }> }) {
   const { idk: raw } = await params;
   const idk = safeDecode(raw);
+  await requireViewer(`/companies/${encodeURIComponent(idk)}/edit`);
 
   const [company, team] = await Promise.all([getCompany(idk), getTeamMembers()]);
   if (company.error !== null) return <Notice>{company.error}</Notice>;

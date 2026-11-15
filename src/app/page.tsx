@@ -7,6 +7,7 @@ import { CompanyCard } from "@/components/company-card";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { STATUS_LABEL, displayStatus, sortForScreen, todayISO, type DisplayStatus } from "@/lib/companies";
+import { requireViewer } from "@/lib/auth";
 import { getCompanyList } from "@/lib/queries";
 
 export default function Home() {
@@ -39,6 +40,8 @@ export default function Home() {
 // поэтому сначала connection() (так требует Next.js 16 с Cache Components).
 async function CompanyList() {
   await connection();
+  const { viewer } = await requireViewer("/"); // не вошёл — на /login
+  const canDelete = viewer?.role === "admin"; // кнопка «Удалить» — только у admin
   const { data, error } = await getCompanyList();
   if (error !== null) return <Notice>{error}</Notice>;
 
@@ -69,7 +72,7 @@ async function CompanyList() {
       <ul className="grid gap-3">
         {companies.map((company) => (
           <li key={company.idk}>
-            <CompanyCard company={company} today={today} />
+            <CompanyCard company={company} today={today} canDelete={canDelete} />
           </li>
         ))}
       </ul>
