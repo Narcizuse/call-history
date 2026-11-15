@@ -9,12 +9,13 @@ const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 
 /**
  * Минимальные заглушки того, что в Supabase есть «из коробки», а в чистом PostgreSQL нет:
- * роли anon и authenticated, схема auth с таблицей users и функцией auth.uid(),
+ * роли anon, authenticated и service_role, схема auth с таблицей users и функцией auth.uid(),
  * права по умолчанию на новые таблицы (как в Supabase).
  */
 const SUPABASE_STUBS = `
   create role anon;
   create role authenticated;
+  create role service_role bypassrls; -- как в Supabase: сервер с секретным ключом обходит RLS
 
   create schema auth;
   create table auth.users (id uuid primary key, email text);
@@ -24,8 +25,9 @@ const SUPABASE_STUBS = `
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on functions to anon, authenticated;
+  grant usage on schema public to service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `;
 
 /** Имена файлов миграций по порядку (имя начинается с даты-времени). */

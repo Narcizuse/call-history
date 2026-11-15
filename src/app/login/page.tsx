@@ -12,7 +12,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <CardHeader>
           <CardTitle className="text-2xl">Вход</CardTitle>
           <CardDescription>
-            Google и почта ведут в один аккаунт, если адрес совпадает и подтверждён.
+            Google, почта и подтверждённый телефон ведут в один и тот же аккаунт.
           </CardDescription>
         </CardHeader>
         <CardContent>

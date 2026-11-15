@@ -8,6 +8,7 @@ import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PhoneLoginForm } from "@/components/phone-login-form";
 
 export function LoginForm({ next }: { next: string }) {
   const [state, magicAction, pending] = useActionState<MagicLinkState, FormData>(sendMagicLink, {});
@@ -60,6 +61,14 @@ export function LoginForm({ next }: { next: string }) {
           </Button>
         </form>
       )}
+
+      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        или по телефону
+        <span className="h-px flex-1 bg-border" />
+      </div>
+
+      <PhoneLoginForm next={next} />
     </div>
   );
 }

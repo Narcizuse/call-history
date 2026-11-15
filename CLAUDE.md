@@ -13,6 +13,8 @@
   Переменные: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (шаблон — `.env.example`)
 - Вход: `@supabase/ssr` (сессия в cookie), `src/proxy.ts` продлевает сессию и отправляет
   невошедших на `/login`; страницы `/login`, `/auth/callback`, `/account`
+- Вход по телефону: Telegram-бот, webhook `/api/telegram`. Только на сервере: `SUPABASE_SECRET_KEY`,
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (шаблон — `.env.example`)
 - Деплой на Vercel
 
 ## Команды
@@ -82,3 +84,16 @@
   `src/lib/import.ts`: заполняет только пустые поля (null / пробелы), № ИДК не меняет.
   Проверки: импорт не перезаписывает заполненное; второй активный период → 23505;
   удаление компании с касаниями → 23001. `@types/node` поднят до 22 (требование Vitest 5).
+- 2026-11-17: **Вход по телефону через Telegram-бота (задание 18, часть 2).** Миграция
+  `20261117100000_telegram_phone_login.sql`: в `app_users` — `phone`, `phone_verified_at`,
+  `telegram_chat_id` (телефон без подтверждения база не принимает); таблицы `telegram_link_tokens`
+  и `phone_codes` (только хэши, код 5 минут, одноразовый, ≤5 попыток); функции `phone_*` —
+  только для `service_role`. Привязка: /account → t.me/<бот>?start=<токен> → свой контакт
+  (`contact.user_id == from.id`) → код в Telegram → код на сайте. Вход: номер → код в chat_id
+  владельца → сессия того же пользователя через `admin.generateLink(magiclink)` + `verifyOtp`
+  (письмо не отправляется, ID тот же). Webhook проверяет `X-Telegram-Bot-Api-Secret-Token`.
+  Код: чистые функции — `src/lib/phone-auth.ts`; сценарии — `src/lib/phone-auth-service.ts`
+  (база и Telegram передаются снаружи); сайт — `phone-auth-server.ts`, `supabase-admin.ts`,
+  `telegram.ts` (все `server-only`). Тесты 3, 4a, 4b, 5 — `tests/phone-auth.test.ts` на PGlite
+  с ботом-заглушкой; в заглушке `service_role` с `bypassrls`, как в Supabase.
+

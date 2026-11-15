@@ -6,7 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 // 2) не вошёл — отправляет на /login; вошёл и открыл /login — на главную.
 // Это удобство, а не защита: права всё равно проверяются в каждом действии и в RLS.
 
-const PUBLIC_PATHS = ["/login", "/auth/"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/telegram"]; // /api/telegram — webhook бота, защищён своим секретом
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

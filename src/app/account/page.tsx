@@ -4,7 +4,10 @@ import { Notice } from "@/components/notice";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROLE_LABEL, requireViewer } from "@/lib/auth";
+import { formatPhone } from "@/lib/phone-auth";
+import { missingPhoneLoginEnv } from "@/lib/phone-auth-server";
 import { NOT_CONFIGURED_MESSAGE } from "@/lib/supabase";
+import { PhoneLinkCard } from "@/components/phone-link-card";
 
 const PROVIDER_LABEL: Record<string, string> = { google: "Google", email: "Почта (ссылка из письма)" };
 
@@ -39,6 +42,7 @@ async function AccountDetails() {
               <code className="break-all rounded-md bg-muted px-1.5 py-0.5 text-sm">{user.id}</code>
             </Item>
             <Item label="Почта">{user.email ?? "—"}</Item>
+            <Item label="Телефон">{viewer.phone ? `${formatPhone(viewer.phone)} · подтверждён` : "не привязан"}</Item>
             <Item label="Роль">
               <Badge variant={viewer.role === "admin" ? "default" : "secondary"}>{ROLE_LABEL[viewer.role]}</Badge>
             </Item>
@@ -54,6 +58,11 @@ async function AccountDetails() {
           </dl>
         </CardContent>
       </Card>
+
+      <PhoneLinkCard
+        phone={viewer.phone ? formatPhone(viewer.phone) : null}
+        configured={missingPhoneLoginEnv().length === 0}
+      />
 
       <Card>
         <CardHeader>

@@ -11,6 +11,7 @@ export type Viewer = {
   id: string;
   email: string | null;
   role: Role;
+  phone: string | null; // только подтверждённый (другого в базе не бывает)
   user: User;
 };
 
@@ -33,10 +34,15 @@ export async function getViewer(): Promise<{ supabase: SupabaseClient | null; vi
   } = await supabase.auth.getUser();
   if (!user) return { supabase, viewer: null };
 
-  const { data } = await supabase.from("app_users").select("role").eq("user_id", user.id).maybeSingle();
+  let { data, error } = await supabase.from("app_users").select("role, phone").eq("user_id", user.id).maybeSingle();
+  if (error) {
+    // Миграция с телефоном ещё не применена — читаем только роль, как раньше
+    ({ data, error } = await supabase.from("app_users").select("role").eq("user_id", user.id).maybeSingle());
+  }
   const role: Role = data?.role === "admin" ? "admin" : "user"; // нет строки — самые маленькие права
 
-  return { supabase, viewer: { id: user.id, email: user.email ?? null, role, user } };
+  const phone = typeof data?.phone === "string" ? data.phone : null;
+  return { supabase, viewer: { id: user.id, email: user.email ?? null, role, phone, user } };
 }
 
 /** Для страниц: не вошёл — на /login. */
