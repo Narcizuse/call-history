@@ -1,12 +1,15 @@
-import { AlertTriangle, CalendarClock, MessageSquare, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CalendarClock, MessageSquare, Pencil, ShieldCheck, UserRound } from "lucide-react";
 
+import { DeleteCompanyButton } from "@/components/delete-company-button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   STATUS_LABEL,
   daysBetween,
   displayStatus,
-  type Company,
+  type CompanyListItem,
   type DisplayStatus,
 } from "@/lib/companies";
 import { cn } from "@/lib/utils";
@@ -57,29 +60,25 @@ function Row({
     <div className="flex gap-3">
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0">
-        <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {label}
-        </dt>
+        <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
         <dd className="mt-0.5 text-[15px] leading-snug">{children}</dd>
       </div>
     </div>
   );
 }
 
-export function CompanyCard({ company, today }: { company: Company; today: string }) {
+export function CompanyCard({ company, today }: { company: CompanyListItem; today: string }) {
   const status = displayStatus(company, today);
   const isOverdue = status === "overdue";
+  const touch = company.lastTouch;
 
   return (
-    <Card
-      className={cn(
-        "gap-4",
-        // Просроченные — с рамкой цвета текста, чтобы бросались в глаза
-        isOverdue && "border-foreground"
-      )}
-    >
+    <Card className={cn("gap-4", isOverdue && "border-foreground")}>
       <CardHeader>
         <CardTitle className="text-lg">{company.name}</CardTitle>
+        <CardDescription>
+          {company.city} · ИДК {company.idk}
+        </CardDescription>
         <CardAction>
           <Badge variant={BADGE_VARIANT[status]}>
             {isOverdue && <AlertTriangle aria-hidden />}
@@ -90,29 +89,51 @@ export function CompanyCard({ company, today }: { company: Company; today: strin
 
       <CardContent>
         <dl className="grid gap-3.5">
-          <Row icon={MessageSquare} label="Последнее касание">
-            <span className="font-medium">{formatDate(company.lastTouch.date)}</span>
-            {" · "}
-            {company.lastTouch.who}
-            <span className="block text-muted-foreground">{company.lastTouch.summary}</span>
+          <Row icon={UserRound} label="Ответственный">
+            {company.responsible}
           </Row>
 
-          <Row icon={CalendarClock} label="Следующий шаг">
-            {company.nextStep.action}
-            <span className={cn("block", isOverdue ? "font-semibold" : "text-muted-foreground")}>
-              {formatDate(company.nextStep.date)} — {relativeDue(today, company.nextStep.date)}
-            </span>
-          </Row>
+          {touch ? (
+            <>
+              <Row icon={MessageSquare} label="Последнее касание">
+                <span className="font-medium">{formatDate(touch.touched_on)}</span>
+                {" · "}
+                {touch.who}
+                <span className="block text-muted-foreground">{touch.agreement}</span>
+              </Row>
 
-          <Row icon={ShieldCheck} label="Подтверждено">
-            {company.confirmedBy ? (
-              <span className="font-medium text-primary">{company.confirmedBy}</span>
-            ) : (
-              <span className="text-muted-foreground">никем</span>
-            )}
-          </Row>
+              <Row icon={CalendarClock} label="Следующий шаг">
+                {touch.next_step}
+                <span className={cn("block", isOverdue ? "font-semibold" : "text-muted-foreground")}>
+                  {formatDate(touch.next_step_date)} — {relativeDue(today, touch.next_step_date)}
+                </span>
+              </Row>
+
+              <Row icon={ShieldCheck} label="Подтверждено">
+                {touch.confirmed_by ? (
+                  <span className="font-medium text-primary">{touch.confirmed_by}</span>
+                ) : (
+                  <span className="text-muted-foreground">никем</span>
+                )}
+              </Row>
+            </>
+          ) : (
+            <Row icon={MessageSquare} label="Последнее касание">
+              <span className="text-muted-foreground">Касаний пока нет</span>
+            </Row>
+          )}
         </dl>
       </CardContent>
+
+      <CardFooter className="flex-wrap gap-2 border-t pt-4">
+        <Button variant="outline" size="sm" asChild>
+          <Link href={`/companies/${encodeURIComponent(company.idk)}/edit`}>
+            <Pencil aria-hidden />
+            Изменить
+          </Link>
+        </Button>
+        <DeleteCompanyButton idk={company.idk} name={company.name} />
+      </CardFooter>
     </Card>
   );
 }
