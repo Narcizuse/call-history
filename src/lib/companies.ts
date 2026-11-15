@@ -81,11 +81,11 @@ export function getTestCompanies(today: string): Company[] {
       stage: "hot",
       lastTouch: {
         date: day(-1),
-        who: "Галым",
+        who: "Учредитель",
         summary: "Личная встреча с главным энергетиком, согласовали техспеку на энергоаудит",
       },
       nextStep: { date: day(3), action: "Отправить проект договора" },
-      confirmedBy: "Галым",
+      confirmedBy: "Учредитель",
     },
     {
       id: "2",
@@ -105,7 +105,7 @@ export function getTestCompanies(today: string): Company[] {
       stage: "in_work",
       lastTouch: {
         date: day(-3),
-        who: "Менеджер Нурай",
+        who: "Менеджер А",
         summary: "Приёмная приняла письмо с предложением энергоаудита",
       },
       nextStep: { date: day(2), action: "Перезвонить, узнать контакт главного инженера" },
@@ -117,7 +117,7 @@ export function getTestCompanies(today: string): Company[] {
       stage: "in_work",
       lastTouch: {
         date: day(-12),
-        who: "Менеджер",
+        who: "Менеджер Б",
         summary: "Директор просил вернуться после утверждения бюджета",
       },
       nextStep: { date: day(-5), action: "Позвонить директору по бюджету" },
@@ -133,7 +133,7 @@ export function getTestCompanies(today: string): Company[] {
         summary: "Встреча на объекте, договорились о сроках обследования",
       },
       nextStep: { date: day(0), action: "Согласовать дату выезда на обследование" },
-      confirmedBy: "Галым",
+      confirmedBy: "Учредитель",
     },
     {
       id: "6",
@@ -141,7 +141,7 @@ export function getTestCompanies(today: string): Company[] {
       stage: "in_work",
       lastTouch: {
         date: day(-4),
-        who: "Менеджер Нурай",
+        who: "Менеджер А",
         summary: "Главный энергетик попросил КП на энергоаудит",
       },
       nextStep: { date: day(7), action: "Узнать, получили ли КП" },
