@@ -2,53 +2,118 @@
 @import "tw-animate-css";
 
 /* =====================================================================
-   ВНЕШНИЙ ВИД — 5 ТОКЕНОВ. Меняйте только здесь.
-   Всё остальное (рамки, приглушённый текст, подложки) вычисляется из них.
+   ДИЗАЙН-СИСТЕМА «PULSE» — 5 ТОКЕНОВ. Меняйте только здесь.
+   Всё остальное (рамки, приглушённый текст, статусные цвета, тени)
+   вычисляется из них.
    ===================================================================== */
 :root {
-  --brand: oklch(0.5 0.13 160); /* фирменный цвет */
-  --bg: oklch(0.99 0.004 160); /* фон */
-  --text: oklch(0.22 0.02 160); /* цвет текста */
-  --radius: 0.75rem; /* скругление */
-  --font: var(--font-geist-sans), system-ui, sans-serif; /* шрифт */
+  --brand: oklch(0.44 0.085 162); /* фирменный: глубокий зелёный */
+  --bg: oklch(0.985 0.0025 160); /* фон: тёплый почти-белый */
+  --text: oklch(0.21 0.012 165); /* текст: графит с зелёным подтоном */
+  --radius: 0.875rem; /* скругление: 14px */
+  --font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; /* шрифт */
 }
 
-/* Переменные, которые ждут компоненты shadcn/ui, — только производные от 5 токенов */
+/* Всё ниже — только производные от 5 токенов */
 @theme inline {
   --font-sans: var(--font);
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-background: var(--bg);
   --color-foreground: var(--text);
-
-  --color-card: var(--bg);
+  --color-card: color-mix(in oklch, white 70%, var(--bg)); /* карточка чуть светлее фона */
   --color-card-foreground: var(--text);
-  --color-popover: var(--bg);
+  --color-popover: var(--color-card);
   --color-popover-foreground: var(--text);
 
   --color-primary: var(--brand);
   --color-primary-foreground: var(--bg);
-
-  --color-accent: color-mix(in oklch, var(--brand) 14%, var(--bg));
-  --color-accent-foreground: color-mix(in oklch, var(--brand) 75%, var(--text));
-
+  --color-accent: color-mix(in oklch, var(--brand) 10%, var(--bg));
+  --color-accent-foreground: color-mix(in oklch, var(--brand) 80%, var(--text));
   --color-muted: color-mix(in oklch, var(--text) 5%, var(--bg));
-  --color-muted-foreground: color-mix(in oklch, var(--text) 65%, var(--bg));
-
-  --color-border: color-mix(in oklch, var(--text) 12%, var(--bg));
-  --color-input: color-mix(in oklch, var(--text) 12%, var(--bg));
+  --color-muted-foreground: color-mix(in oklch, var(--text) 62%, var(--bg));
+  --color-border: color-mix(in oklch, var(--text) 9%, var(--bg));
+  --color-input: color-mix(in oklch, var(--text) 14%, var(--bg));
   --color-ring: var(--brand);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Статусы: оттенок фирменного цвета, повёрнутый по кругу (свои токены не нужны).
+     «горячая» — тёплый янтарь, «просрочена» — красный коралл, «в работе» — нейтральный. */
+  --color-hot: oklch(from var(--brand) 0.8 0.14 calc(h - 92));
+  --color-hot-strong: oklch(from var(--brand) 0.47 0.11 calc(h - 104)); /* текст на янтаре, контраст AA */
+  --color-hot-soft: color-mix(in oklch, var(--color-hot) 26%, var(--bg));
+  --color-overdue: oklch(from var(--brand) 0.56 0.19 calc(h - 137)); /* текст на фоне, контраст AA */
+  --color-overdue-soft: color-mix(in oklch, var(--color-overdue) 11%, var(--bg));
+  --color-calm: color-mix(in oklch, var(--text) 38%, var(--bg));
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+
+  /* Мягкие двухслойные тени: близкая чёткая + дальняя размытая */
+  --shadow-soft:
+    0 1px 2px color-mix(in oklch, var(--text) 6%, transparent),
+    0 4px 16px -4px color-mix(in oklch, var(--text) 8%, transparent);
+  --shadow-lift:
+    0 2px 4px color-mix(in oklch, var(--text) 6%, transparent),
+    0 12px 32px -8px color-mix(in oklch, var(--text) 16%, transparent);
+
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Живая точка в логотипе: два удара, пауза — как сердцебиение */
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  12% { transform: scale(2.1); opacity: 0; }
+  13% { transform: scale(1); opacity: 0.55; }
+  26% { transform: scale(2.1); opacity: 0; }
+  27% { transform: scale(1); opacity: 0; }
+}
+/* «Дыхание» бейджа «просрочена» */
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--color-overdue) 0%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-overdue) 16%, transparent); }
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Фокус с клавиатуры виден всегда */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  /* Всё движение выключается для тех, кто попросил об этом в системе */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }

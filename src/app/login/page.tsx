@@ -2,25 +2,26 @@ import { Suspense } from "react";
 
 import { LoginForm } from "@/components/login-form";
 import { Notice } from "@/components/notice";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PulseLogo } from "@/components/pulse-logo";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
-      <p className="mb-2 text-center text-sm font-medium text-primary">История компании перед звонком</p>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Вход</CardTitle>
-          <CardDescription>
-            Google, почта и подтверждённый телефон ведут в один и тот же аккаунт.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<p className="text-muted-foreground">Загрузка…</p>}>
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <PulseLogo size="lg" />
+        <p className="mt-2 text-sm text-muted-foreground">История компании перед звонком</p>
+      </div>
+      <section className="rounded-2xl bg-card p-5 shadow-lift ring-1 ring-border sm:p-6">
+        <h1 className="text-xl font-semibold tracking-tight">Вход</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Google, почта и подтверждённый телефон ведут в один и тот же аккаунт.
+        </p>
+        <div className="mt-5">
+          <Suspense fallback={<div className="h-40 animate-shimmer rounded-lg bg-muted" />}>
             <LoginContent searchParams={searchParams} />
           </Suspense>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </main>
   );
 }

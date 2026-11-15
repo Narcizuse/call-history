@@ -78,7 +78,7 @@ export async function createCompany(_prev: FormState, formData: FormData): Promi
   if (error) return describeSaveError(error, values);
 
   revalidatePath("/");
-  redirect("/");
+  redirect("/?toast=created"); // главная покажет тост «Компания добавлена»
 }
 
 export async function updateCompany(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -104,7 +104,7 @@ export async function updateCompany(_prev: FormState, formData: FormData): Promi
     return { message: "Компания не найдена — возможно, её уже удалили.", values };
 
   revalidatePath("/");
-  redirect("/");
+  redirect("/?toast=updated"); // главная покажет тост «Изменения сохранены»
 }
 
 export async function deleteCompany(_prev: DeleteState, formData: FormData): Promise<DeleteState> {

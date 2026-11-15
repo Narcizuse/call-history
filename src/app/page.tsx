@@ -1,87 +1,79 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Plus } from "lucide-react";
 
-import { CompanyCard } from "@/components/company-card";
+import { Dashboard } from "@/components/dashboard/dashboard";
+import { DashboardSkeleton } from "@/components/dashboard/skeleton";
+import type { DashboardCompany } from "@/components/dashboard/types";
 import { Notice } from "@/components/notice";
-import { RemindersButton } from "@/components/reminders-button";
-import { Button } from "@/components/ui/button";
-import { STATUS_LABEL, displayStatus, sortForScreen, todayISO, type DisplayStatus } from "@/lib/companies";
+import { TIME_ZONE, daysBetween, displayStatus, sortForScreen, todayISO } from "@/lib/companies";
 import { requireViewer } from "@/lib/auth";
 import { getCompanyList } from "@/lib/queries";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-10">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-primary">История компании перед звонком</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Тёплые компании</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Переговоры с участием руководителя и учредителя.
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/companies/new">
-            <Plus aria-hidden />
-            Добавить компанию
-          </Link>
-        </Button>
-      </header>
-
-      <Suspense fallback={<p className="text-muted-foreground">Загрузка…</p>}>
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10">
+      <Suspense fallback={<DashboardSkeleton />}>
         <CompanyList />
       </Suspense>
     </main>
   );
 }
 
+/** «Доброе утро / день / вечер / ночи» — по часам Алматы. */
+function greetingFor(now: Date) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: TIME_ZONE }).format(now));
+  if (hour >= 5 && hour < 12) return "Доброе утро";
+  if (hour >= 12 && hour < 18) return "Добрый день";
+  if (hour >= 18 && hour < 23) return "Добрый вечер";
+  return "Доброй ночи";
+}
+
+const dateLabel = (iso: string) =>
+  new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(`${iso}T00:00:00Z`)
+  );
+
 // Данные и «сегодня» берутся при каждом открытии страницы, а не один раз при сборке —
 // поэтому сначала connection() (так требует Next.js 16 с Cache Components).
 async function CompanyList() {
   await connection();
   const { viewer } = await requireViewer("/"); // не вошёл — на /login
-  const canDelete = viewer?.role === "admin"; // кнопка «Удалить» — только у admin
+  const canDelete = viewer?.role === "admin"; // кнопка «Удалить» и рассылка — только у admin
   const { data, error } = await getCompanyList();
   if (error !== null) return <Notice>{error}</Notice>;
 
-  if (data.length === 0)
-    return <Notice tone="calm">Компаний пока нет. Нажмите «Добавить компанию».</Notice>;
+  const now = new Date();
+  const today = todayISO(now);
 
-  const today = todayISO();
-  const companies = sortForScreen(data, today);
-  const counts = companies.reduce(
-    (acc, c) => {
-      acc[displayStatus(c, today)] += 1;
-      return acc;
-    },
-    { overdue: 0, hot: 0, in_work: 0 } as Record<DisplayStatus, number>
-  );
+  // Имя для приветствия: из профиля Google, если есть; иначе без имени
+  const meta = (viewer?.user.user_metadata ?? {}) as { full_name?: string; name?: string };
+  const firstName = (meta.full_name ?? meta.name ?? "").trim().split(/\s+/)[0];
+  const greeting = firstName ? `${greetingFor(now)}, ${firstName}` : greetingFor(now);
+  const weekdayDate = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: TIME_ZONE,
+  }).format(now);
 
-  return (
-    <>
-      {canDelete && ( // admin — решает сервер (requireViewer выше); у user кнопки нет
-        <div className="mb-4">
-          <RemindersButton />
-        </div>
-      )}
-      <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {(["overdue", "hot", "in_work"] as const).map((s) => (
-          <span key={s}>
-            <span className="text-muted-foreground">{STATUS_LABEL[s]}:</span>{" "}
-            <span className="font-semibold">{counts[s]}</span>
-          </span>
-        ))}
-      </p>
+  const companies: DashboardCompany[] = sortForScreen(data, today).map((c) => ({
+    idk: c.idk,
+    name: c.name,
+    city: c.city,
+    status: displayStatus(c, today),
+    responsible: c.responsible,
+    lastTouch: c.lastTouch
+      ? { daysAgo: daysBetween(c.lastTouch.touched_on, today), who: c.lastTouch.who, agreement: c.lastTouch.agreement }
+      : null,
+    nextStep: c.lastTouch
+      ? {
+          action: c.lastTouch.next_step,
+          dateLabel: dateLabel(c.lastTouch.next_step_date),
+          daysLeft: daysBetween(today, c.lastTouch.next_step_date),
+        }
+      : null,
+    confirmedBy: c.lastTouch?.confirmed_by ?? null,
+  }));
 
-      <ul className="grid gap-3">
-        {companies.map((company) => (
-          <li key={company.idk}>
-            <CompanyCard company={company} today={today} canDelete={canDelete} />
-          </li>
-        ))}
-      </ul>
-    </>
-  );
+  return <Dashboard companies={companies} greeting={greeting} dateLabel={weekdayDate} canDelete={canDelete} />;
 }

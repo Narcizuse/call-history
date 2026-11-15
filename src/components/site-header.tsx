@@ -2,31 +2,48 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 
 import { signOut } from "@/app/auth-actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/avatar";
+import { PulseLogo } from "@/components/pulse-logo";
 import { ROLE_LABEL, getViewer } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
-// Шапка: кто вошёл, роль, ссылки и «Выйти». Невошедшим не показывается.
+// Шапка: логотип с пульсом, аккаунт, роль, «Выйти». Невошедшим не показывается.
 export async function SiteHeader() {
   const { viewer } = await getViewer();
   if (!viewer) return null;
+  const label = viewer.email ?? "Аккаунт";
 
   return (
-    <header className="border-b">
-      <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
-        <Link href="/" className="font-semibold text-primary">
-          Компании
+    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
+      <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-2 px-4">
+        <Link href="/" className="-ml-2 inline-flex h-11 items-center rounded-lg px-2" aria-label="Pulse — на главную">
+          <PulseLogo />
         </Link>
-        <Link href="/account" className="min-w-0 flex-1 truncate text-muted-foreground hover:text-foreground">
-          <span className="sm:hidden">Аккаунт</span>
-          <span className="hidden sm:inline">{viewer.email}</span>
+        <div className="flex-1" />
+        <Link
+          href="/account"
+          className="inline-flex h-11 min-w-0 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Avatar name={label} />
+          <span className="hidden max-w-48 truncate sm:inline">{label}</span>
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              viewer.role === "admin" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
+            )}
+          >
+            {ROLE_LABEL[viewer.role]}
+          </span>
         </Link>
-        <Badge variant={viewer.role === "admin" ? "default" : "secondary"}>{ROLE_LABEL[viewer.role]}</Badge>
         <form action={signOut}>
-          <Button type="submit" variant="ghost" size="sm">
-            <LogOut aria-hidden />
-            Выйти
-          </Button>
+          <button
+            type="submit"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <LogOut className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Выйти</span>
+            <span className="sr-only sm:hidden">Выйти</span>
+          </button>
         </form>
       </div>
     </header>

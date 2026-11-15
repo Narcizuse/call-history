@@ -5,7 +5,7 @@
 
 ## Стек
 - Next.js (App Router) + TypeScript, код в `src/app`
-- Tailwind CSS v4 (тема и цвета — `src/app/globals.css`)
+- Tailwind CSS v4 (тема и цвета — `src/app/globals.css`), анимации — `motion` (единственная библиотека движения)
 - shadcn/ui: настройки в `components.json`, утилита `cn()` в `src/lib/utils.ts`.
   Компоненты добавляются командой `npx shadcn@latest add <имя>` → `src/components/ui`
 - Supabase (база данных) через `@supabase/supabase-js`, только на сервере (`src/lib/supabase.ts`).
@@ -107,4 +107,17 @@
   Расписание `0 4 * * *` UTC = 09:00 Алматы. `/api/cron/` открыт в `proxy.ts` (защищён секретом).
   В GET-маршруте первым делом `await connection()`, до `try`, — иначе Next пытается
   подготовить маршрут при сборке. Тесты 6a, 6b — `tests/reminders.test.ts`.
+- 2026-11-18: **Дизайн-система «Pulse»** (UI/UX + motion; база и серверная логика не менялись).
+  Те же 5 токенов в `globals.css` с новыми значениями: `--brand` глубокий зелёный, `--bg` тёплый
+  почти-белый, `--text` графит, `--radius` 14px, `--font` Geist. Статусные цвета — НЕ отдельные
+  токены, а поворот оттенка бренда (`oklch(from var(--brand) …)`): «горячая» — янтарь,
+  «просрочена» — коралл (контраст текста AA), «в работе» — нейтральный. Тени двухслойные
+  (`shadow-soft`, `shadow-lift`), цифры `tabular-nums`, касание ≥ 44px, фокус всегда виден.
+  Движение — только `motion`: `MotionProvider` (`MotionConfig reducedMotion="user"` + тосты),
+  `app/template.tsx` — fade между страницами; главная — каскад (шапка → метрики → карточки,
+  `staggerChildren` 50 мс), count-up метрик 600 мс, layout-перестройка при фильтре, пружины.
+  CSS-анимации (пульс логотипа, «дыхание» просрочки) гасятся `prefers-reduced-motion`.
+  Главная: сервер считает статусы и подписи по Алматы, `components/dashboard/*` фильтрует и ищет
+  в браузере (без запросов к базе). Тост после сохранения — через `/?toast=created|updated`
+  (единственная правка в `actions.ts` — адрес возврата). Код — 6 ячеек (`otp-input.tsx`).
 
