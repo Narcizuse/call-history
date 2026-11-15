@@ -19,6 +19,7 @@
 - `npm run dev` — локальный сервер на http://localhost:3000
 - `npm run build` — продакшен-сборка (проверка перед пушем)
 - `npm run lint` — проверка кода
+- `npm test` — автоматические проверки данных (Vitest + PGlite, без боевой базы)
 
 ## Правила
 - **Одна задача — одна сессия; важные решения записываются сюда.**
@@ -72,3 +73,12 @@
 - 2026-11-16: Next.js 16 + Supabase: в `getSupabase()` первым делом `await connection()` —
   иначе Next заранее готовит страницу (partialPrefetching) и падает на `Date.now()` внутри Supabase.
 - 2026-11-15: правка сделана с телефона
+- 2026-11-15: **Автотесты данных (задание 18):** Vitest + `@electric-sql/pglite` (PostgreSQL в памяти).
+  Боевая база Supabase в тестах НЕ используется. `tests/helpers/db.ts` → `createTestDb()`:
+  новая база на каждый файл тестов, заглушки Supabase (роли `anon`/`authenticated`, схема `auth`
+  с `auth.users` и `auth.uid()`, права по умолчанию как в Supabase), затем ВСЕ файлы из
+  `supabase/migrations` по порядку имён. Тесты — `tests/*.test.ts`, настройки — `vitest.config.mts`
+  (алиас `@` → `src`). Импорт — чистая функция `mergeCompany(existing, incoming)` в
+  `src/lib/import.ts`: заполняет только пустые поля (null / пробелы), № ИДК не меняет.
+  Проверки: импорт не перезаписывает заполненное; второй активный период → 23505;
+  удаление компании с касаниями → 23001. `@types/node` поднят до 22 (требование Vitest 5).
