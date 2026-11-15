@@ -72,3 +72,4 @@
 - 2026-11-16: Next.js 16 + Supabase: в `getSupabase()` первым делом `await connection()` —
   иначе Next заранее готовит страницу (partialPrefetching) и падает на `Date.now()` внутри Supabase.
 
+- 2026-11-15: правка сделана с телефона
