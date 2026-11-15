@@ -15,6 +15,7 @@
   невошедших на `/login`; страницы `/login`, `/auth/callback`, `/account`
 - Вход по телефону: Telegram-бот, webhook `/api/telegram`. Только на сервере: `SUPABASE_SECRET_KEY`,
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (шаблон — `.env.example`)
+- Утренние напоминания: Vercel Cron (`vercel.json`) → `/api/cron/reminders`, секрет `CRON_SECRET`
 - Деплой на Vercel
 
 ## Команды
@@ -96,4 +97,14 @@
   (база и Telegram передаются снаружи); сайт — `phone-auth-server.ts`, `supabase-admin.ts`,
   `telegram.ts` (все `server-only`). Тесты 3, 4a, 4b, 5 — `tests/phone-auth.test.ts` на PGlite
   с ботом-заглушкой; в заглушке `service_role` с `bypassrls`, как в Supabase.
+- 2026-11-18: **Утренние напоминания о просроченных шагах (бонус к заданию 18).** Миграция
+  `20261118100000_team_member_user_link.sql`: `team_members.user_id` → `app_users` (nullable,
+  уникален; связывается только через SQL). Чистые функции — `src/lib/reminders.ts`:
+  `buildReminders(companies, today)` (просрочен = дата шага < сегодня по Алматы; группировка
+  по ответственному; сводка для admin) и `runReminders` — сначала права, потом отправка
+  (cron — `Authorization: Bearer CRON_SECRET`; кнопка — только admin, роль с сервера).
+  Отправка — `src/lib/reminders-server.ts` (секретный ключ, бот, `server-only`).
+  Расписание `0 4 * * *` UTC = 09:00 Алматы. `/api/cron/` открыт в `proxy.ts` (защищён секретом).
+  В GET-маршруте первым делом `await connection()`, до `try`, — иначе Next пытается
+  подготовить маршрут при сборке. Тесты 6a, 6b — `tests/reminders.test.ts`.
 

@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 
 import { CompanyCard } from "@/components/company-card";
 import { Notice } from "@/components/notice";
+import { RemindersButton } from "@/components/reminders-button";
 import { Button } from "@/components/ui/button";
 import { STATUS_LABEL, displayStatus, sortForScreen, todayISO, type DisplayStatus } from "@/lib/companies";
 import { requireViewer } from "@/lib/auth";
@@ -60,6 +61,11 @@ async function CompanyList() {
 
   return (
     <>
+      {canDelete && ( // admin — решает сервер (requireViewer выше); у user кнопки нет
+        <div className="mb-4">
+          <RemindersButton />
+        </div>
+      )}
       <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {(["overdue", "hot", "in_work"] as const).map((s) => (
           <span key={s}>
