@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 
@@ -16,7 +17,8 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-2 px-4">
-        <Link href="/" className="-ml-2 inline-flex h-11 items-center rounded-lg px-2" aria-label="Pulse — на главную">
+        <Link href="/" className="-ml-2 inline-flex h-11 items-center rounded-lg px-2" aria-label="RG Energy Pulse — на главную">
+          <Image src="/rg-energy-mark.png" alt="RG Energy" width={28} height={28} className="mr-2 size-7" priority />
           <PulseLogo />
         </Link>
         <div className="flex-1" />

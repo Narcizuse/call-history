@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Suspense } from "react";
 
 import { LoginForm } from "@/components/login-form";
@@ -8,6 +9,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
       <div className="mb-6 flex flex-col items-center text-center">
+        <Image src="/rg-energy-logo.png" alt="RG Energy" width={160} height={160} className="mb-3 h-auto w-40" priority />
         <PulseLogo size="lg" />
         <p className="mt-2 text-sm text-muted-foreground">История компании перед звонком</p>
       </div>
