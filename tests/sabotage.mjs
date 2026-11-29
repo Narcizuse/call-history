@@ -5,6 +5,10 @@
 //   node tests/sabotage.mjs once      — сломать «решение только одно»
 //   node tests/sabotage.mjs who       — сломать «решает только решающий»
 //   node tests/sabotage.mjs frozen    — сломать «ждущее и решённое не меняется»
+//   node tests/sabotage.mjs record    — сломать «записать с подтверждающим → pending» (T1)
+//   node tests/sabotage.mjs plain     — сломать «записать без подтверждающего» (T2)
+//   node tests/sabotage.mjs confirm   — сломать «подтвердить → confirmed» (T3)
+//   node tests/sabotage.mjs reject    — сломать «отклонить → rejected» (T4)
 //   node tests/sabotage.mjs ok        — настоящие миграции (всё зелёное)
 
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,13 +37,29 @@ const BREAKS = {
     title: "СЛОМАНО: триггер, запрещающий менять ждущие и решённые договорённости, отключён",
     edit: (sql) => sql.replace(/create trigger touches_guard_agreement\n[\s\S]*?;\n/, ""),
   },
+  record: {
+    title: "СЛОМАНО: запись с подтверждающим не ставит статус pending (T1)",
+    edit: (sql) => sql.replace("case when p_decider_id is null then null else 'pending'::public.decision_status end", "null::public.decision_status"),
+  },
+  plain: {
+    title: "СЛОМАНО: запись без подтверждающего тоже ставит статус pending (T2)",
+    edit: (sql) => sql.replace("case when p_decider_id is null then null else 'pending'::public.decision_status end", "'pending'::public.decision_status"),
+  },
+  confirm: {
+    title: "СЛОМАНО: любое решение записывается как «отклонена» (подтвердить не работает, T3)",
+    edit: (sql) => sql.replace("set decision = p_decision, decided_at = now()", "set decision = 'rejected', decided_at = now()"),
+  },
+  reject: {
+    title: "СЛОМАНО: любое решение записывается как «подтверждена» (отклонить не работает, T4)",
+    edit: (sql) => sql.replace("set decision = p_decision, decided_at = now()", "set decision = 'confirmed', decided_at = now()"),
+  },
   ok: { title: "НАСТОЯЩИЕ МИГРАЦИИ (ничего не сломано)", edit: (sql) => sql },
 };
 
 const name = process.argv[2];
 const variant = BREAKS[name];
 if (!variant) {
-  console.error("Укажите: once | who | frozen | ok");
+  console.error("Укажите: once | who | frozen | record | plain | confirm | reject | ok");
   process.exit(2);
 }
 
@@ -61,6 +81,10 @@ const run = spawnSync("npx", ["vitest", "run", "tests/agreements.test.ts", "--re
 const out = (run.stdout ?? "") + (run.stderr ?? "");
 const failed = [...out.matchAll(/FAIL\s+tests\/agreements\.test\.ts\s+>\s+(.+)/g)].map((m) => m[1].trim());
 const unique = [...new Set(failed)];
+if (!/Tests\s/.test(out)) {
+  console.error("ОШИБКА: тесты не запустились (нет строки «Tests»). Выполните npm ci и повторите.\n" + out.slice(0, 800));
+  process.exit(1);
+}
 console.log(out.split("\n").filter((l) => /Tests\s|Test Files/.test(l)).join("\n"));
 if (unique.length) {
   console.log("\nУПАЛИ ПРОВЕРКИ:");
