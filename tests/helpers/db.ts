@@ -5,7 +5,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 
-const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
+// MIGRATIONS_DIR нужен только для демонстрации «сломанного кода» (tests/sabotage.mjs): тест берёт
+// миграции из временной папки с намеренно испорченной копией. Обычно переменная не задана.
+const MIGRATIONS_DIR = process.env.MIGRATIONS_DIR ?? join(process.cwd(), "supabase", "migrations");
 
 /**
  * Минимальные заглушки того, что в Supabase есть «из коробки», а в чистом PostgreSQL нет:
