@@ -5,13 +5,17 @@ import { LogOut } from "lucide-react";
 import { signOut } from "@/app/auth-actions";
 import { Avatar } from "@/components/avatar";
 import { PulseLogo } from "@/components/pulse-logo";
+import { countPendingFor, getMyMember } from "@/lib/agreement-queries";
 import { ROLE_LABEL, getViewer } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 // Шапка: логотип с пульсом, аккаунт, роль, «Выйти». Невошедшим не показывается.
 export async function SiteHeader() {
-  const { viewer } = await getViewer();
+  const { supabase, viewer } = await getViewer();
   if (!viewer) return null;
+  // Сколько договорённостей ждёт решения этого человека (если его аккаунт связан с участником)
+  const me = supabase ? await getMyMember(supabase, viewer.id) : null;
+  const waiting = supabase && me?.data ? await countPendingFor(supabase, me.data.id) : 0;
   const label = viewer.email ?? "Аккаунт";
 
   return (
@@ -22,6 +26,20 @@ export async function SiteHeader() {
           <PulseLogo />
         </Link>
         <div className="flex-1" />
+        {me?.data && (
+          <Link
+            href="/decisions"
+            className="inline-flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <span className="hidden sm:inline">Ждут моего решения</span>
+            <span className="sm:hidden">Решения</span>
+            {waiting > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                {waiting}
+              </span>
+            )}
+          </Link>
+        )}
         <Link
           href="/account"
           className="inline-flex h-11 min-w-0 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

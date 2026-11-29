@@ -8,7 +8,12 @@ type Result<T> = { data: T; error: null } | { data: null; error: string };
 
 // Как Supabase отдаёт связанные записи: имя участника вложено объектом
 type NameRef = { name: string } | null;
-type TouchRow = Omit<Touch, "who" | "confirmed_by"> & { who: NameRef; confirmed_by: NameRef };
+type TouchRow = Omit<Touch, "who" | "confirmed_by"> & {
+  who: NameRef;
+  confirmed_by: NameRef;
+  decision: "pending" | "confirmed" | "rejected" | null;
+  decider: NameRef;
+};
 type CompanyRow = {
   idk: string;
   name: string;
@@ -30,7 +35,9 @@ export async function getCompanyList(): Promise<Result<CompanyListItem[]>> {
       touches (
         touched_on, created_at, agreement, next_step, next_step_date,
         who:team_members!touches_who_id_fkey ( name ),
-        confirmed_by:team_members!touches_confirmed_by_id_fkey ( name )
+        confirmed_by:team_members!touches_confirmed_by_id_fkey ( name ),
+        decision,
+        decider:team_members!touches_decider_id_fkey ( name )
       )
     `);
 
@@ -45,6 +52,8 @@ export async function getCompanyList(): Promise<Result<CompanyListItem[]>> {
       status: row.status,
       responsible: row.responsible?.name ?? "—",
       touchCount: row.touches.length,
+      // «ждёт решения: <кто>» — по ждущим договорённостям компании (порядок списка это не меняет)
+      pendingDeciders: [...new Set(row.touches.filter((t) => t.decision === "pending").map((t) => t.decider?.name ?? "—"))],
       lastTouch: latestTouch(
         row.touches.map((t) => ({
           ...t,

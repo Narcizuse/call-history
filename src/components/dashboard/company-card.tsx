@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, MessageSquare, Pencil, ShieldCheck } from "lucide-react";
+import { CalendarClock, MessageSquare, MessagesSquare, Pencil, ShieldCheck } from "lucide-react";
 
 import { Avatar } from "@/components/avatar";
 import { DeleteCompanyButton } from "@/components/delete-company-button";
@@ -29,6 +29,15 @@ export function CompanyCard({ company, canDelete }: { company: DashboardCompany;
           </div>
           <StatusBadge status={company.status} />
         </header>
+
+        {company.pendingDeciders.length > 0 && (
+          <Link
+            href={`/companies/${encodeURIComponent(company.idk)}`}
+            className="mt-3 inline-flex min-h-8 items-center rounded-full bg-pending-soft px-3 text-xs font-semibold text-pending hover:underline"
+          >
+            ждёт решения: {company.pendingDeciders.join(", ")}
+          </Link>
+        )}
 
         <dl className="mt-4 grid gap-x-6 gap-y-3.5 text-sm sm:grid-cols-2">
           {/* Следующий шаг — главное, на всю ширину */}
@@ -96,6 +105,13 @@ export function CompanyCard({ company, canDelete }: { company: DashboardCompany;
       </div>
 
       <footer className="flex flex-wrap border-t border-border">
+        <Link
+          href={`/companies/${encodeURIComponent(company.idk)}`}
+          className="flex h-11 flex-1 items-center justify-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <MessagesSquare className="size-4" aria-hidden />
+          История
+        </Link>
         <Link
           href={`/companies/${encodeURIComponent(company.idk)}/edit`}
           className="flex h-11 flex-1 items-center justify-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

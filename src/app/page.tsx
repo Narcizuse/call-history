@@ -73,6 +73,7 @@ async function CompanyList() {
         }
       : null,
     confirmedBy: c.lastTouch?.confirmed_by ?? null,
+    pendingDeciders: c.pendingDeciders,
   }));
 
   return <Dashboard companies={companies} greeting={greeting} dateLabel={weekdayDate} canDelete={canDelete} />;
