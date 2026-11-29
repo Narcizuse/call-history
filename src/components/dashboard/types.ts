@@ -10,6 +10,7 @@ export type DashboardCompany = {
   lastTouch: { daysAgo: number; who: string; agreement: string } | null;
   nextStep: { action: string; dateLabel: string; daysLeft: number } | null;
   confirmedBy: string | null;
+  pendingDeciders: string[];
 };
 
 export type Filter = "all" | DisplayStatus;

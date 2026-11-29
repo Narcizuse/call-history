@@ -27,6 +27,7 @@ export type CompanyListItem = {
   status: CompanyStatus;
   responsible: string;
   touchCount: number;
+  pendingDeciders: string[]; // кто должен решить ждущие договорённости (пусто — ждущих нет)
   lastTouch: Touch | null;
 };
 
