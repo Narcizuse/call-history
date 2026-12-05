@@ -11,7 +11,7 @@
 //   node tests/sabotage.mjs reject    — сломать «отклонить → rejected» (T4)
 //   node tests/sabotage.mjs ok        — настоящие миграции (всё зелёное)
 
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -77,30 +77,47 @@ console.log(`\n=== ${variant.title} ===\n`);
 const run = spawnSync("npx", ["vitest", "run", "tests/agreements.test.ts", "--reporter=dot"], {
   env: { ...process.env, MIGRATIONS_DIR: dir },
   encoding: "utf8",
+  timeout: 5 * 60 * 1000, // зависший прогон не держит скрипт вечно
 });
+rmSync(dir, { recursive: true, force: true }); // временная копия миграций больше не нужна
+
 const out = (run.stdout ?? "") + (run.stderr ?? "");
 const failed = [...out.matchAll(/FAIL\s+tests\/agreements\.test\.ts\s+>\s+(.+)/g)].map((m) => m[1].trim());
 const unique = [...new Set(failed)];
-if (!/Tests\s/.test(out)) {
-  console.error("ОШИБКА: тесты не запустились (нет строки «Tests»). Выполните npm ci и повторите.\n" + out.slice(0, 800));
+
+if (run.error) {
+  console.error(`ОШИБКА: vitest не удалось запустить или он не уложился в 5 минут (${run.error.message}).`);
   process.exit(1);
 }
+// Решение «зелёное / красное» берём из НАСТОЯЩЕГО кода выхода vitest, а не из разбора текста:
+// если миграции ломают сам набор тестов (createTestDb падает), отдельных «FAIL … > тест» нет вовсе.
+const vitestPassed = run.status === 0;
+
 console.log(out.split("\n").filter((l) => /Tests\s|Test Files/.test(l)).join("\n"));
 if (unique.length) {
   console.log("\nУПАЛИ ПРОВЕРКИ:");
   for (const t of unique) console.log("  ✗ " + t);
+} else if (!vitestPassed) {
+  console.log("\nНАБОР ТЕСТОВ УПАЛ ЦЕЛИКОМ (ошибка до запуска проверок — например, миграции не применились):");
+  console.log(out.slice(-1500));
 } else {
   console.log("\nВсе проверки прошли.");
 }
 
 // Код выхода — чтобы скрипт можно было запускать в CI:
-//   ok      → 0, если всё зелёное; 1, если что-то упало на настоящих миграциях.
-//   поломка → 0, если тесты поймали поломку; 1, если не упало ничего (поломку никто не заметил).
+//   ok      → 0, если vitest зелёный; 1, если упал хоть один тест или весь набор.
+//   поломка → 0, если отдельные проверки поймали поломку;
+//             1, если всё зелёное (поломку никто не заметил) или набор упал целиком (непонятно, что именно поймано).
+//   2       → неизвестный вариант или правка не применилась к миграции (см. выше).
 if (name === "ok") {
-  process.exit(unique.length ? 1 : 0);
+  process.exit(vitestPassed ? 0 : 1);
+}
+if (vitestPassed) {
+  console.error("\nПОЛОМКА НЕ ПОЙМАНА: правило сломано, а все проверки зелёные.");
+  process.exit(1);
 }
 if (!unique.length) {
-  console.error("\nПОЛОМКА НЕ ПОЙМАНА: правило сломано, а все проверки зелёные.");
+  console.error("\nНабор тестов упал целиком — это не доказывает, что поймано именно сломанное правило.");
   process.exit(1);
 }
 process.exit(0);
