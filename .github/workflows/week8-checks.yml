@@ -72,7 +72,7 @@ jobs:
       - name: 4. Нагрузочный тест — только превью
         if: steps.cfg.outputs.load_url != ''
         continue-on-error: true
-        env: { E2E_BASE_URL: "${{ steps.cfg.outputs.load_url }}", LOAD_STAGES: "100,150,250,400" }
+        env: { E2E_BASE_URL: "${{ steps.cfg.outputs.load_url }}", LOAD_STAGES: "50,100,150,250,400" }
         run: |
           npm run e2e:auth > /dev/null
           npm run load 2>&1 | tee out/04-load.txt
