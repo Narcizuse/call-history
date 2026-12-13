@@ -1,0 +1,38 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/agreement.spec.ts:39:1 › 1. договорённость сохраняется и остаётся после перезагрузки (1.0m)
+
+
+  1) e2e/agreement.spec.ts:39:1 › 1. договорённость сохраняется и остаётся после перезагрузки ──────
+
+    Test timeout of 60000ms exceeded.
+
+    Error: page.waitForResponse: Test timeout of 60000ms exceeded.
+
+      44 |   await fillAgreement(page, text);
+      45 |
+    > 46 |   const save = page.waitForResponse((r) => r.request().method() === "POST" && !!r.request().headers()["next-action"]);
+         |                     ^
+      47 |   await page.getByRole("button", { name: "Сохранить" }).click();
+      48 |   const res = await save; // упадёт, если запрос на сохранение не прошёл
+      49 |   expect(res.status(), "запрос на сохранение должен пройти").toBeLessThan(400);
+        at /home/runner/work/call-history/call-history/e2e/agreement.spec.ts:46:21
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/agreement.spec.ts:39:1 › 1. договорённость сохраняется и остаётся после перезагрузки ───────
+exit=1
