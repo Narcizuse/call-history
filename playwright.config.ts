@@ -15,6 +15,7 @@ export default defineConfig({
     storageState: "e2e/.auth/user.json",
     screenshot: "on",
     trace: "retain-on-failure",
+    extraHTTPHeaders: process.env.VERCEL_BYPASS ? { "x-vercel-protection-bypass": process.env.VERCEL_BYPASS, "x-vercel-set-bypass-cookie": "true" } : undefined,
     launchOptions: process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : undefined,
   },
 });

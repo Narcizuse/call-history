@@ -1,0 +1,90 @@
+# Неделя 8: прогон сквозных тестов, «сломать нарочно», нагрузочного теста и /api/health
+# на серверах GitHub (у них есть сеть). Запуск — пуш в ветку ci-run.
+# Результаты (вывод, скриншоты Playwright) коммитятся в ветку ci-results/<номер запуска>.
+name: week8-checks
+on:
+  push:
+    branches: [ci-run]
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_BASE_URL: ${{ vars.E2E_BASE_URL || 'https://call-history-rosy.vercel.app' }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Что запускать
+        id: cfg
+        run: |
+          echo "load_url=$(node -p "require('./ci/run.json').load_url || ''")" >> $GITHUB_OUTPUT
+          mkdir -p out
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > out/started.txt
+
+      - name: Вход тестового пользователя (сессия для e2e)
+        run: npm run e2e:auth 2>&1 | tee out/00-auth.txt
+
+      - name: 1. Сквозные тесты — норма (должны пройти)
+        continue-on-error: true
+        run: npx playwright test --reporter=list 2>&1 | tee out/01-e2e-normal.txt; echo "exit=${PIPESTATUS[0]}" >> out/01-e2e-normal.txt
+      - run: cp -r test-results out/01-screens || true; rm -rf test-results
+
+      - name: 2. Сквозной тест 1 — сохранение СЛОМАНО НАРОЧНО (должен упасть)
+        continue-on-error: true
+        env: { E2E_SABOTAGE: "1" }
+        run: npx playwright test -g "перезагрузки" --reporter=list 2>&1 | tee out/02-e2e-sabotage.txt; echo "exit=${PIPESTATUS[0]}" >> out/02-e2e-sabotage.txt
+      - run: cp -r test-results out/02-screens || true; rm -rf test-results
+
+      - name: 3. /api/health — локальный сервер с работающей и остановленной базой
+        continue-on-error: true
+        run: |
+          npm run build > out/03-build.txt 2>&1 || (tail -40 out/03-build.txt; exit 1)
+          # база работает: настоящий Supabase
+          (npx next start -p 3001 > out/03-server-up.log 2>&1 &) ; sleep 8
+          echo "== база работает ==" > out/03-health.txt
+          curl -s -w "\nHTTP %{http_code}\n" http://localhost:3001/api/health >> out/03-health.txt
+          pkill -f "next start" || true; sleep 2
+          # база остановлена: тот же сервер, но адрес базы ведёт в никуда (порт закрыт)
+          (SUPABASE_URL=http://127.0.0.1:59999 npx next start -p 3002 > out/03-server-down.log 2>&1 &) ; sleep 8
+          echo "== база остановлена ==" >> out/03-health.txt
+          curl -s -w "\nHTTP %{http_code}\n" http://localhost:3002/api/health >> out/03-health.txt
+          pkill -f "next start" || true; sleep 2
+          # база снова запущена
+          (npx next start -p 3003 > out/03-server-up2.log 2>&1 &) ; sleep 8
+          echo "== база снова запущена ==" >> out/03-health.txt
+          curl -s -w "\nHTTP %{http_code}\n" http://localhost:3003/api/health >> out/03-health.txt
+          pkill -f "next start" || true
+          cat out/03-health.txt
+
+      - name: 4. Нагрузочный тест — только превью
+        if: steps.cfg.outputs.load_url != ''
+        continue-on-error: true
+        env: { E2E_BASE_URL: "${{ steps.cfg.outputs.load_url }}" }
+        run: |
+          npm run e2e:auth > /dev/null
+          npm run load 2>&1 | tee out/04-load.txt
+
+      - name: Unit-тесты (health при недоступной базе)
+        continue-on-error: true
+        run: npx vitest run tests/health.test.ts 2>&1 | tee out/05-health-unit.txt
+
+      - name: Сложить результаты в ветку ci-results
+        run: |
+          rm -f e2e/.auth/user.json
+          git config user.name "week8-bot"; git config user.email "week8-bot@users.noreply.github.com"
+          git checkout --orphan "ci-results-${GITHUB_RUN_NUMBER}"
+          git rm -rq --cached . ; find . -mindepth 1 -maxdepth 1 ! -name out ! -name .git -exec rm -rf {} +
+          git add out && git commit -qm "Результаты прогона ${GITHUB_RUN_NUMBER}" && git push -q origin "ci-results-${GITHUB_RUN_NUMBER}"

@@ -27,7 +27,8 @@ const ROUNDS = Number(process.env.LOAD_ROUNDS ?? 2);
 async function hit(path) {
   const t = performance.now();
   try {
-    const r = await fetch(base + path, { headers: cookie ? { cookie } : {}, redirect: "manual", signal: AbortSignal.timeout(20_000) });
+    const headers = { ...(cookie ? { cookie } : {}), ...(process.env.VERCEL_BYPASS ? { "x-vercel-protection-bypass": process.env.VERCEL_BYPASS } : {}) };
+    const r = await fetch(base + path, { headers, redirect: "manual", signal: AbortSignal.timeout(20_000) });
     const text = await r.text();
     return { path, status: r.status, ms: performance.now() - t, body: text };
   } catch (e) {
