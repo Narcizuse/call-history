@@ -6,8 +6,9 @@ import { createServerClient } from "@supabase/ssr";
 // 2) не вошёл — отправляет на /login; вошёл и открыл /login — на главную.
 // Это удобство, а не защита: права всё равно проверяются в каждом действии и в RLS.
 
-// /api/telegram и /api/cron/ — для бота и Vercel Cron; каждый защищён своим секретом
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/telegram", "/api/cron/"];
+// /api/telegram и /api/cron/ — для бота и Vercel Cron; каждый защищён своим секретом.
+// /api/health — адрес здоровья: открыт без входа, отдаёт только «живо / не живо».
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/telegram", "/api/cron/", "/api/health"];
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

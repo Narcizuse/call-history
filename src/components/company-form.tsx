@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { withSaveErrorMessage } from "@/lib/safe-action";
 import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function CompanyForm({
   team: TeamMember[];
   submitLabel: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(withSaveErrorMessage(action), {});
   const isEdit = Boolean(company);
 
   // После ошибки показываем то, что ввёл пользователь, иначе — данные компании

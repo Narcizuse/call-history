@@ -7,6 +7,7 @@ import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { withSaveErrorMessage } from "@/lib/safe-action";
 import { possibleDeciders, type AgreementFormState, type AgreementInput, type Member } from "@/lib/agreements";
 
 type Field = keyof AgreementInput;
@@ -25,7 +26,7 @@ export function AgreementForm({
   me: Member; // участник, с которым связан аккаунт
   today: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(withSaveErrorMessage(action), {});
   const [whoId, setWhoId] = useState(state.values?.who_id || me.id);
   const value = (f: Field) => state.values?.[f] ?? "";
   const error = (f: Field) => state.fieldErrors?.[f];
