@@ -1,0 +1,15 @@
+
+> call-history@0.1.0 load
+> node scripts/load-test.mjs
+
+Цель: https://call-history-git-ci-run-narcizuse.vercel.app | вход: да | компания: — | проходов на человека: 2
+
+польз. | запросов | ошибок | ошибки % | p50 мс | p95 мс | max мс | коды ответов | время ступени
+    10 |       40 |     40 |    100.0 |     32 |    239 |    254 | {"302":40} | 0.4 с
+        /api/health при ошибке: Protected by Vercel Authentication
+To access this deployment with an authenticated Vercel CLI, run: vercel curl <deployment-url>
+With an authorized Vercel MCP connection (https://mcp.vercel.com), call
+
+⚠️  Упёрлись на 10 одновременных пользователях (ошибки 100.0%, p95 239 мс).
+
+Итог: без ошибок держит 0 одновременных пользователей.
