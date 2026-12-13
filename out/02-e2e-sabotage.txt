@@ -1,0 +1,24 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/agreement.spec.ts:39:1 › 1. договорённость сохраняется и остаётся после перезагрузки (7ms)
+
+
+  1) e2e/agreement.spec.ts:39:1 › 1. договорённость сохраняется и остаётся после перезагрузки ──────
+
+    Error: Error reading storage state from e2e/.auth/user.json:
+    ENOENT: no such file or directory, open 'e2e/.auth/user.json'
+
+    Error Context: test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/agreement-1-договорённость-a564b-остаётся-после-перезагрузки/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/agreement.spec.ts:39:1 › 1. договорённость сохраняется и остаётся после перезагрузки ───────
+exit=1
