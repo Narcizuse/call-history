@@ -18,13 +18,14 @@ describe("/api/health", () => {
     expect(r.httpStatus).toBe(503);
     expect(r.body.status).toBe("error");
     expect(r.body.db).toBe("down");
-    expect(r.body.error).toContain("ECONNREFUSED");
+    expect(r.reason).toContain("ECONNREFUSED");
+    expect(JSON.stringify(r.body)).not.toContain("ECONNREFUSED"); // наружу причина не уходит
   });
 
   it("база зависла и не отвечает → 503 по таймауту, а не вечное ожидание", async () => {
     const r = await checkHealth(() => new Promise<void>(() => {}));
     expect(r.httpStatus).toBe(503);
     expect(r.body.db).toBe("down");
-    expect(r.body.error).toContain("не ответила");
+    expect(r.reason).toContain("не ответила");
   }, 10_000);
 });

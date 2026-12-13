@@ -60,6 +60,7 @@ test("2. если сохранение упало — пользователь �
   await breakSaving(page); // сеть «пропала» прямо перед нажатием
 
   await page.getByRole("button", { name: "Сохранить" }).click();
-  await expect(page.getByRole("alert")).toContainText("Не удалось сохранить");
+  // именно алерт формы: у Next есть ещё свой невидимый role=alert (объявления переходов)
+  await expect(page.locator("form [role=alert]")).toContainText("Не удалось сохранить");
   await expect(page.getByLabel("О чём договорились")).toHaveValue(text);
 });

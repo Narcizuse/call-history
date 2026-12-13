@@ -38,8 +38,8 @@ async function hit(path) {
 async function findCompany() {
   if (process.env.E2E_COMPANY_IDK) return process.env.E2E_COMPANY_IDK;
   const r = await hit("/");
-  const m = r.body?.match(/href="\/companies\/([^"/]+)"/);
-  return m ? decodeURIComponent(m[1]) : null;
+  const ids = [...(r.body ?? "").matchAll(/href="\/companies\/([^"/]+)"/g)].map((m) => decodeURIComponent(m[1])).filter((id) => id !== "new");
+  return ids[0] ?? null;
 }
 
 async function user(idk) {
@@ -54,7 +54,7 @@ async function user(idk) {
   return out;
 }
 
-const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor((p / 100) * arr.length))] ?? 0;
+const pct = (arr, p) => arr[Math.max(0, Math.ceil((p / 100) * arr.length) - 1)] ?? 0; // nearest-rank
 
 const idk = cookie ? await findCompany() : null;
 console.log(`Цель: ${base} | вход: ${cookie ? "да" : "нет"} | компания: ${idk ?? "—"} | проходов на человека: ${ROUNDS}\n`);
@@ -66,7 +66,8 @@ for (const n of STAGES) {
   const results = (await Promise.all(Array.from({ length: n }, () => user(idk)))).flat();
   const wall = ((performance.now() - t0) / 1000).toFixed(1);
   const ms = results.map((r) => r.ms).sort((a, b) => a - b);
-  const bad = results.filter((r) => r.status === 0 || r.status >= 500 || (r.path === "/api/health" && r.status !== 200));
+  // ошибка = нет ответа, 5xx, health не 200, или (с входом) страница не 200 — например, 307 на /login при протухшей сессии
+  const bad = results.filter((r) => r.status === 0 || r.status >= 500 || (r.path === "/api/health" && r.status !== 200) || (cookie && r.status !== 200));
   const codes = {};
   for (const r of results) codes[r.err ?? r.status] = (codes[r.err ?? r.status] ?? 0) + 1;
   const errPct = (100 * bad.length) / results.length;

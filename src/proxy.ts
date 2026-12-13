@@ -8,7 +8,8 @@ import { createServerClient } from "@supabase/ssr";
 
 // /api/telegram и /api/cron/ — для бота и Vercel Cron; каждый защищён своим секретом.
 // /api/health — адрес здоровья: открыт без входа, отдаёт только «живо / не живо».
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/telegram", "/api/cron/", "/api/health"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/telegram", "/api/cron/"];
+const PUBLIC_EXACT = ["/api/health"]; // только этот адрес, не /api/health-что-угодно
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -34,7 +35,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p));
+  const isPublic = PUBLIC_EXACT.includes(path) || PUBLIC_PATHS.some((p) => path === p || path.startsWith(p));
 
   const redirectTo = (target: string) => {
     const r = NextResponse.redirect(new URL(target, request.url));

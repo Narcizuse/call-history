@@ -8,7 +8,8 @@ export const SAVE_FAILED_MESSAGE =
 
 function isRedirect(e: unknown): boolean {
   const digest = (e as { digest?: unknown } | null)?.digest;
-  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
+  // redirect, notFound(), forbidden() — служебные «ошибки» Next: пропускаем дальше, это не сбой сети
+  return typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_HTTP_ERROR_FALLBACK"));
 }
 
 export function withSaveErrorMessage<S extends { message?: string; values?: Record<string, string | undefined> }>(
