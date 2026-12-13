@@ -24,6 +24,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         </div>
       </section>
+      <p className="mt-6 text-center text-xs text-muted-foreground">Версия от 13.12.2026 · выпуск недели 8</p>
     </main>
   );
 }
