@@ -9,6 +9,7 @@ import { formatPhone } from "@/lib/phone-auth";
 import { missingPhoneLoginEnv } from "@/lib/phone-auth-server";
 import { NOT_CONFIGURED_MESSAGE } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { formatBackupDate, getLastBackup } from "@/lib/backup-status";
 
 export default function AccountPage() {
   return (
@@ -76,6 +77,11 @@ async function AccountDetails() {
         </div>
       </section>
 
+      {/* Резервная копия (неделя 10) */}
+      <Suspense fallback={null}>
+        <BackupCard />
+      </Suspense>
+
       {/* Способы входа */}
       <section className="overflow-hidden rounded-2xl bg-card shadow-soft ring-1 ring-border">
         <h2 className="px-5 pt-5 text-sm font-semibold">Способы входа</h2>
@@ -131,5 +137,24 @@ function GoogleIcon() {
     <svg viewBox="0 0 24 24" aria-hidden className="size-5" fill="currentColor">
       <path d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.66 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.57-2.47C16.68 3.7 14.55 2.75 12 2.75 6.9 2.75 2.75 6.9 2.75 12S6.9 21.25 12 21.25c5.34 0 8.88-3.75 8.88-9.04 0-.6-.07-1.06-.15-1.51z" />
     </svg>
+  );
+}
+
+async function BackupCard() {
+  const s = await getLastBackup();
+  return (
+    <section className="rounded-2xl bg-card p-5 shadow-soft ring-1 ring-border" data-testid="backup-status">
+      <h2 className="text-sm font-semibold">Последняя успешная резервная копия</h2>
+      {s.ok ? (
+        <p className="mt-1 text-sm">
+          <a href={s.url} className="underline underline-offset-2" target="_blank" rel="noreferrer">
+            {formatBackupDate(s.at)}
+          </a>{" "}
+          <span className="text-muted-foreground">(Алматы) · база и код, зашифровано</span>
+        </p>
+      ) : (
+        <p className="mt-1 text-sm text-destructive">Нет данных: {s.reason}</p>
+      )}
+    </section>
   );
 }

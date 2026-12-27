@@ -1,0 +1,30 @@
+name: migrate-prod
+# Неделя 10 (Medium): применение миграции на ПРОДАКШНЕ — только вручную и только с явным «да».
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Файл миграции из supabase/migrations"
+        required: true
+      confirm:
+        description: "Напишите «да», если миграция уже прошла на копии базы"
+        required: true
+
+jobs:
+  prod:
+    name: Миграция на продакшне
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'да'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROD: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/install-pg17.sh
+      - name: Применить
+        run: |
+          f="supabase/migrations/${{ inputs.file }}"
+          test -f "$f"; head -1 "$f" | grep -qx "SET lock_timeout = '5s';"
+          psql "$PROD" -v ON_ERROR_STOP=1 -1 -f "$f"
+      - name: Проверка
+        run: psql "$PROD" -tAc "select column_name, column_default from information_schema.columns where table_schema='public' and table_name='companies' and column_name='source'"

@@ -1,0 +1,47 @@
+name: migration-on-copy
+# Неделя 10 (Medium): новая миграция сначала применяется на КОПИИ боевой базы.
+# Копия = свежий дамп схемы public с данными, развёрнутый во временном Postgres внутри CI.
+on:
+  pull_request:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+
+jobs:
+  copy:
+    name: Миграция на копии базы
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      pg:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: copy }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      PROD: ${{ secrets.SUPABASE_DB_URL }}
+      COPY: postgresql://postgres:copy@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: ./scripts/install-pg17.sh
+      - name: Снять копию боевой базы (схема public + данные)
+        run: pg_dump "$PROD" -n public --no-owner --no-acl -Fc -f prod.dump
+      - name: Подготовить копию (роли и auth.uid как в Supabase)
+        run: |
+          psql "$COPY" -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+          create schema auth; create table auth.users (id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+          SQL
+          pg_restore -d "$COPY" --no-owner --no-acl prod.dump || echo "pg_restore: есть предупреждения (служебные объекты Supabase)"
+          psql "$COPY" -tAc "select 'компаний в копии: ' || count(*) from public.companies"
+      - name: Применить новые миграции этой ветки к копии
+        run: |
+          for f in $(git diff --name-only --diff-filter=A origin/main...HEAD -- supabase/migrations/ | sort); do
+            echo "== $f"; head -1 "$f"
+            psql "$COPY" -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Проверка копии после миграции
+        run: |
+          psql "$COPY" -v ON_ERROR_STOP=1 -tAc "select 'компаний после миграции: ' || count(*) || ', без source: ' || count(*) filter (where source is null) from public.companies"
