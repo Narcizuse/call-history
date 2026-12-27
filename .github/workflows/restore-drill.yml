@@ -1,0 +1,72 @@
+name: restore-drill
+# Неделя 10 (Hard): пробное восстановление последнего бэкапа в НОВУЮ ПУСТУЮ базу (не продакшн).
+# Продакшн — только чтение (сверка числа строк, сессия read-only).
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  drill:
+    name: Пробное восстановление
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      pg:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: drill, POSTGRES_DB: restore_drill }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      PROD: ${{ secrets.SUPABASE_DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+      DRILL: postgresql://postgres:drill@localhost:5432/restore_drill
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/install-pg17.sh
+      - name: 0. Куда восстанавливаем (читаем адрес дважды)
+        run: |
+          echo "Цель восстановления: $DRILL"
+          psql "$DRILL" -tAc "select 'база: ' || current_database() || ', сервер: ' || coalesce(inet_server_addr()::text,'localhost') || ', таблиц в public: ' || (select count(*) from information_schema.tables where table_schema='public')"
+          case "$DRILL" in *supabase*) echo "ЭТО ПРОДАКШН — стоп"; exit 1;; esac
+      - name: 1. Скачать последний бэкап
+        run: |
+          t0=$(date +%s)
+          run=$(gh run list -R "$GITHUB_REPOSITORY" -w backup.yml -s success -L 1 --json databaseId --jq '.[0].databaseId')
+          echo "бэкап из запуска $run"
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -D dl
+          ls -la dl/*/
+          echo "T_DOWNLOAD=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
+      - name: 2. Расшифровать
+        run: |
+          t0=$(date +%s)
+          f=$(ls dl/*/*.gpg | head -1); echo "файл: $f"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" -d -o backup.tar.gz "$f"
+          mkdir out && tar -xzf backup.tar.gz -C out && ls -la out
+          echo "T_DECRYPT=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
+      - name: 3. Восстановить в пустую базу restore_drill
+        run: |
+          t0=$(date +%s)
+          psql "$DRILL" -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+          SQL
+          pg_restore -d "$DRILL" --no-owner --no-acl out/db.dump > restore.log 2>&1 || true
+          echo "предупреждений pg_restore: $(grep -c 'error:' restore.log)"; grep 'error:' restore.log | sed 's/:.*ERROR:/: ERROR:/' | sort | uniq -c | head -15
+          git clone -q out/code.bundle code && git -C code log --oneline -1
+          echo "T_RESTORE=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
+      - name: 4. Сверить строки — копия и продакшн (продакшн только чтение)
+        run: |
+          t0=$(date +%s)
+          q="select 'companies', count(*) from public.companies union all select 'touches', count(*) from public.touches union all select 'team_members', count(*) from public.team_members union all select 'plan_periods', count(*) from public.plan_periods union all select 'app_users', count(*) from public.app_users"
+          psql "$DRILL" -tA -F' ' -c "$q" > copy.txt
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$PROD" -tA -F' ' -c "$q" > prod.txt
+          echo "таблица | копия | продакшн"; join copy.txt prod.txt | awk '{printf "%s | %s | %s %s\n",$1,$2,$3,($2==$3?"✓":"≠")}'
+          echo "Одна настоящая запись из восстановленной копии:"
+          psql "$DRILL" -x -c "select idk, left(name, 14) || '…' as name, city, status, created_at from public.companies order by created_at limit 1"
+          echo "T_CHECK=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
+      - name: 5. Время шагов
+        run: |
+          echo "скачать: ${T_DOWNLOAD} с | расшифровать: ${T_DECRYPT} с | восстановить: ${T_RESTORE} с | сверить: ${T_CHECK} с | всего: $((T_DOWNLOAD+T_DECRYPT+T_RESTORE+T_CHECK)) с"
