@@ -1,0 +1,20 @@
+#!/bin/sh
+# Неделя 10: прямой пуш в main запрещён. В main — только через pull request.
+# Включается один раз: git config core.hooksPath .githooks
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo ""
+    echo "⛔ Пуш в main остановлен хуком pre-push."
+    echo "   main — это продакшен. Сделайте ветку и pull request."
+    echo ""
+    echo "Коммиты, которые ушли бы в main:"
+    if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+      git log --oneline -10 "$local_sha"
+    else
+      git log --oneline "$remote_sha..$local_sha" 2>/dev/null || git log --oneline -10 "$local_sha"
+    fi
+    echo ""
+    exit 1
+  fi
+done
+exit 0

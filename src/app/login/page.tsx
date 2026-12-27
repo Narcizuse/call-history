@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { LoginForm } from "@/components/login-form";
 import { Notice } from "@/components/notice";
 import { PulseLogo } from "@/components/pulse-logo";
+import { isLoginTipsEnabled } from "@/lib/flags";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
@@ -24,7 +25,15 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         </div>
       </section>
-      <p className="mt-6 text-center text-xs text-muted-foreground">Версия от 13.12.2026 · выпуск недели 8</p>
+      {isLoginTipsEnabled() && (
+        <p
+          data-flag="login-tips"
+          className="mt-4 rounded-xl bg-muted px-4 py-3 text-center text-sm text-muted-foreground"
+        >
+          Новое (фича-флаг): входите тем способом, которым входили в прошлый раз, — аккаунт будет тот же.
+        </p>
+      )}
+      <p className="mt-6 text-center text-xs text-muted-foreground">Версия от 27.12.2026 · выпуск недели 10</p>
     </main>
   );
 }
