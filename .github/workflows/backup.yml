@@ -1,0 +1,39 @@
+name: backup
+# Неделя 10 (Medium): зашифрованный бэкап во второе место — артефакт GitHub Actions (не у Supabase).
+# Внутри: дамп базы (данные + схема) и git bundle всего кода. Загруженных файлов в проекте нет
+# (Supabase Storage не используется). Секреты — только в GitHub Secrets: SUPABASE_DB_URL, BACKUP_PASSPHRASE.
+on:
+  schedule:
+    - cron: "0 20 * * *"   # 01:00 по Алматы
+  workflow_dispatch:
+
+jobs:
+  backup:
+    name: Бэкап базы и кода
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROD: ${{ secrets.SUPABASE_DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: ./scripts/install-pg17.sh
+      - name: Собрать и зашифровать
+        run: |
+          test -n "$PASS" || { echo "нет BACKUP_PASSPHRASE"; exit 1; }
+          stamp=$(date -u +%Y-%m-%d_%H%M)
+          mkdir -p out
+          pg_dump "$PROD" -Fc --no-owner -f out/db.dump
+          git bundle create out/code.bundle --all
+          tar -czf backup.tar.gz -C out .
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" \
+              --symmetric --cipher-algo AES256 -o "backup_$stamp.tar.gz.gpg" backup.tar.gz
+          rm -rf out backup.tar.gz
+          ls -la backup_*.gpg; sha256sum backup_*.gpg
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup_${{ env.STAMP }}
+          path: backup_*.gpg
+          retention-days: 30
