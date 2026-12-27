@@ -1,0 +1,21 @@
+# Неделя 10: на каждый pull request в main — проверка типов и тесты.
+# Это обязательная проверка в правиле защиты main.
+name: pr-checks
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    name: Типы и тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Проверка типов
+        run: npx next typegen && npx tsc --noEmit
+      - name: Тесты
+        run: npm test
